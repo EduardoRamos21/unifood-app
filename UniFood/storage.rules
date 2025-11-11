@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Reglas de Firebase Storage para UniFood
+// Estas reglas permiten a usuarios autenticados subir y leer imágenes
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Regla general: Solo usuarios autenticados pueden acceder
+    match /{allPaths=**} {
+      // Permitir lectura y escritura solo a usuarios autenticados
+      allow read, write: if request.auth != null;
+    }
+    
+    // Reglas específicas para cafeterías
+    match /cafeterias/{cafeteriaId}/{allPaths=**} {
+      // Cualquier usuario autenticado puede leer logos de cafeterías
+      allow read: if request.auth != null;
+      
+      // Solo superadmins pueden escribir logos de cafeterías
+      // Nota: Esto requiere verificar el rol del usuario en Firestore
+      // Por ahora, permitimos a cualquier usuario autenticado escribir
+      // (puedes ajustar esto más tarde cuando implementes verificación de roles)
+      allow write: if request.auth != null;
+    }
+    
+    // Reglas específicas para productos de cafeterías
+    match /cafeterias/{cafeteriaId}/products/{productId}.{extension} {
+      // Cualquier usuario autenticado puede leer imágenes de productos
+      allow read: if request.auth != null;
+      
+      // Solo el dueño de la cafetería puede escribir productos
+      // Por ahora, permitimos a cualquier usuario autenticado escribir
+      // (ajusta cuando tengas verificación de roles completa)
+      allow write: if request.auth != null 
+        && extension.matches('jpg|jpeg|png|gif|webp');
+      
+      // Validar tamaño de archivo (máximo 5MB)
+      allow write: if request.auth != null 
+        && request.resource.size < 5 * 1024 * 1024;
+    }
+    
+    // Regla para logos de cafeterías
+    match /cafeterias/{cafeteriaId}/logo.jpg {
+      allow read: if request.auth != null;
+      // Por ahora, cualquier usuario autenticado puede subir logos
+      // (ajusta esto para que solo superadmins puedan)
+      allow write: if request.auth != null;
+    }
+  }
+}
+
